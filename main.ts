@@ -1,7 +1,7 @@
 import f from'node:fs'
 const I=process.env.MAKEFUN_INPUT_DIR??'/input',O=process.env.MAKEFUN_OUTPUT_DIR??'/output'
 const T=/(\d+\.?\d*)|("[^"]*")|([A-Z]\d+(?::[A-Z]\d+)?)|([A-Za-z]+)|(<>|<=|>=|[-+*/^&=<>%(),])/g
-const V='#VALUE!',D='#DIV/0!',R='#REF!',Z='#NAME?',A='#N/A',U='#NUM!',Q='#CIRC!'
+const V='#VALUE!',D='#DIV/0!',R='#REF!',Z='#NAME?',A='#N/A',U='#NUM!',Q='#CIRC!',J=Array.isArray
 const X=e=>{throw e??Z}
 const ie=v=>typeof v=='string'&&v[0]=='#'
 const at=s=>[s.charCodeAt(0)-64,+s.slice(1)]
@@ -10,12 +10,12 @@ let S,F
 const n=v=>typeof v=='number'?v:v==null?0:typeof v=='boolean'?+v:(v=v.trim(),v.endsWith('%')?+v.slice(0,-1)/100:v!==''&&+v==+v?+v:X(V))
 const t=v=>typeof v=='string'?v:v==null?'':typeof v=='boolean'?v?'TRUE':'FALSE':+v.toPrecision(15)+''
 const rk=v=>'nsb'.indexOf((typeof v)[0])
-const C=(a,b)=>{a=a??(typeof b=='number'?0:typeof b=='string'?'':false);b=b??(typeof a=='number'?0:typeof a=='string'?'':false);return rk(a)-rk(b)||(rk(a)==1?(a=a.toLowerCase(),b=b.toLowerCase(),(a<b)-(a>b)):(+a)-(+b))}
+const C=(a,b)=>{a??=typeof b=='number'?0:typeof b=='string'?'':false;b??=typeof a=='number'?0:typeof a=='string'?'':false;return rk(a)-rk(b)||(rk(a)==1?(a=a.toLowerCase(),b=b.toLowerCase(),(a<b)-(a>b)):(+a)-(+b))}
 const Y=(o,a,b)=>{if(o=='&')return t(a)+t(b);if(L[o]==1){let c=C(a,b);return{'=':c==0,'<>':c!=0,'<':c<0,'>':c>0,'<=':c<=0,'>=':c>=0}[o]}a=n(a);b=n(b);return o=='/'?b?a/b:X(D):o=='^'?a**b!==a**b||!a&&!b?X(U):a**b:o=='-'?a-b:eval(a+o+b)}
 const G=k=>{let x=S[k];if(!x)return null;if(!('v'in x)){if(x.b)throw Q;x.b=1;try{x.v=eval(x.a)}catch(e){x.v=e}x.b=0}let v=x.v;if(ie(v))throw v;return v}
 const al=(q,g)=>{if(S[q[3]*32+q[2]]?.b)throw Q;let o=[];for(let r=q[1],c;r<=q[3];r++)for(c=q[0];c<=q[2];c++)o.push(g(r*32+c));return o}
 const E=k=>{try{return G(k)}catch(e){}}
-const nm=a=>a.flatMap(x=>Array.isArray(x)?al(x,G).filter(v=>typeof v=='number'):[n(x)])
+const nm=a=>a.flatMap(x=>J(x)?al(x,G).filter(v=>typeof v=='number'):[n(x)])
 const g2=(a,f)=>f(nm(a))
 const lk=(v,l,t)=>t?l.reduce((f,x,i)=>C(x,v)<=0?i:f,-1):l.findIndex(x=>!C(x,v))
 const jt=(q,r,c)=>{if(r<1||c<1)X(V);if(r>q[3]-q[1]+1||c>q[2]-q[0]+1)X(R);return G((q[1]+r-1)*32+q[0]+c-1)}
@@ -26,12 +26,12 @@ SUM:a=>g2(a,x=>x.reduce((s,v)=>s+v,0)),
 AVERAGE:a=>g2(a,x=>x.length?x.reduce((s,v)=>s+v,0)/x.length:X(D)),
 MIN:a=>g2(a,x=>x.length?Math.min(...x):0),
 MAX:a=>g2(a,x=>x.length?Math.max(...x):0),
-COUNT:a=>{let c=0;for(let x of a){if(Array.isArray(x))for(let v of al(x,E))typeof v=='number'&&c++;else if(x!==null){try{n(x);c++}catch(e){}}}return c},
+COUNT:a=>{let c=0;for(let x of a){if(J(x))for(let v of al(x,E))typeof v=='number'&&c++;else if(x!==null){try{n(x);c++}catch(e){}}}return c},
 IF:(c,t,e)=>(typeof c=='boolean'?c:c==null?false:typeof c=='number'?!!c:{TRUE:1,FALSE:0}[c]??X(V))?t():e(),
 VLOOKUP:a=>{let v=a[0],q=a[1],c=n(a[2]),k=lk(v,al([q[0],q[1],q[0],q[3]],G),a[3]!==false?1:0);if(k<0)X(A);return jt(q,k+1,c)},
 INDEX:a=>{let q=a[0],r=n(a[1]),c=a.length>2?n(a[2]):1;return jt(q,r,c)},
 MATCH:a=>{let v=a[0],q=a[1],t2=a.length>2?n(a[2]):1,k=lk(v,al(q,G),t2);if(k<0)X(A);return k+1},
-CONCAT:a=>a.map(x=>Array.isArray(x)?al(x,G).map(t).join(''):t(x)).join(''),
+CONCAT:a=>a.map(x=>J(x)?al(x,G).map(t).join(''):t(x)).join(''),
 LEFT:a=>sd(a,1),
 RIGHT:a=>sd(a,0),
 LEN:a=>t(a[0]).length,
